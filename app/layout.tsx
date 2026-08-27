@@ -5,6 +5,7 @@ import './globals.css';
 const mono = Geist_Mono({ variable: '--font-mono', subsets: ['latin'] });
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://the-lost-404.ekinovandri46.chatgpt.site'),
   title: {
     default: '404 — The Lost Collection',
     template: '%s — 404',
