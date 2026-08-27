@@ -4,11 +4,25 @@ import { SignalCursor } from './signal-cursor';
 import './globals.css';
 
 const mono = Geist_Mono({ variable: '--font-mono', subsets: ['latin'] });
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
-  ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000');
+
+function parseSiteUrl(value: string | undefined) {
+  const candidate = value?.trim();
+  if (!candidate) return null;
+
+  try {
+    return new URL(/^https?:\/\//i.test(candidate) ? candidate : `https://${candidate}`);
+  } catch {
+    return null;
+  }
+}
+
+const metadataBase = parseSiteUrl(process.env.NEXT_PUBLIC_SITE_URL)
+  ?? parseSiteUrl(process.env.VERCEL_PROJECT_PRODUCTION_URL)
+  ?? parseSiteUrl(process.env.VERCEL_URL)
+  ?? new URL('http://localhost:3000');
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase,
   title: {
     default: '404 — Not Found Token',
     template: '%s — 404',
