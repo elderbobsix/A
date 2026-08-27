@@ -32,6 +32,44 @@ button, input { font: inherit; }
   background-size: 64px 64px;
 }
 
+.site-shell::before,
+.site-shell::after {
+  content: '';
+  position: fixed;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.site-shell::before {
+  inset: -8%;
+  opacity: .25;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 22px, rgba(125,255,77,.055) 23px, transparent 24px),
+    repeating-linear-gradient(90deg, transparent 0 127px, rgba(125,255,77,.035) 128px, transparent 129px);
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+}
+
+.site-shell::after {
+  inset: 0;
+  opacity: .08;
+  background:
+    linear-gradient(90deg, transparent 0 7%, rgba(125,255,77,.34) 18%, transparent 39%) 0 13% / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent 12%, rgba(232,236,231,.22) 26%, transparent 58%) 0 31% / 100% 2px no-repeat,
+    linear-gradient(90deg, transparent 0 42%, rgba(125,255,77,.22) 55%, transparent 91%) 0 57% / 100% 5px no-repeat,
+    linear-gradient(90deg, transparent 18%, rgba(125,255,77,.18) 47%, transparent 76%) 0 78% / 100% 2px no-repeat,
+    linear-gradient(90deg, transparent 0 61%, rgba(232,236,231,.16) 70%, transparent 100%) 0 91% / 100% 1px no-repeat;
+  mix-blend-mode: screen;
+  will-change: transform, opacity, clip-path;
+}
+
+.topbar,
+.hero,
+footer {
+  position: relative;
+  z-index: 1;
+}
+
 .noise {
   position: fixed;
   inset: 0;
@@ -164,6 +202,8 @@ h1 span { color: var(--signal); text-shadow: 5px 0 #223b28, -3px 0 #d6f9d0; }
 
 @media (prefers-reduced-motion: no-preference) {
   .status-dot { animation: blink 1.6s steps(1) infinite; }
+  .site-shell::before { animation: background-noise-drift 7s steps(7) infinite; }
+  .site-shell::after { animation: background-signal-break 5.8s steps(1) infinite; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -171,6 +211,7 @@ h1 span { color: var(--signal); text-shadow: 5px 0 #223b28, -3px 0 #d6f9d0; }
   .still-preview { display: block !important; }
   .protocol-stage, .waitlist-panel.is-glitching, .waitlist-panel.is-glitching::before { animation: none !important; }
   .signal-cursor { display: none; }
+  .site-shell::before, .site-shell::after { animation: none !important; }
 }
 
 @keyframes protocol-in {
@@ -190,6 +231,51 @@ h1 span { color: var(--signal); text-shadow: 5px 0 #223b28, -3px 0 #d6f9d0; }
   0% { transform: translate(-18px, -18px); }
   50% { transform: translate(28px, 21px); }
   100% { transform: translate(-8px, 45px); }
+}
+
+@keyframes background-noise-drift {
+  0%, 100% { transform: translate(0, 0); opacity: .22; }
+  21% { transform: translate(-6px, 2px); opacity: .28; }
+  43% { transform: translate(4px, -3px); opacity: .19; }
+  71% { transform: translate(-2px, 5px); opacity: .26; }
+}
+
+@keyframes background-signal-break {
+  0%, 14%, 17%, 47%, 50%, 76%, 79%, 100% {
+    opacity: .06;
+    transform: translateX(0);
+    clip-path: inset(0);
+  }
+  15% {
+    opacity: .24;
+    transform: translateX(11px);
+    clip-path: inset(8% 0 68% 0);
+  }
+  16% {
+    opacity: .13;
+    transform: translateX(-7px);
+    clip-path: inset(61% 0 17% 0);
+  }
+  48% {
+    opacity: .2;
+    transform: translateX(-13px);
+    clip-path: inset(35% 0 43% 0);
+  }
+  49% {
+    opacity: .11;
+    transform: translateX(6px);
+    clip-path: inset(72% 0 9% 0);
+  }
+  77% {
+    opacity: .18;
+    transform: translateX(9px);
+    clip-path: inset(18% 0 57% 0);
+  }
+  78% {
+    opacity: .1;
+    transform: translateX(-5px);
+    clip-path: inset(52% 0 27% 0);
+  }
 }
 
 @keyframes blink { 0%, 70% { opacity: 1; } 71%, 100% { opacity: .2; } }
