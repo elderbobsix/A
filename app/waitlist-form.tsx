@@ -95,14 +95,25 @@ export function WaitlistForm() {
     if (isGlitching || isWalletStep) return;
 
     const activeStep = socialSteps[currentStep];
-    window.open(activeStep.url, '_blank', 'noopener,noreferrer');
+    setIsGlitching(true);
+    setSocialMessage('SIGNAL DISTORTION // OPENING X...');
 
-    if (activeStep.verification) {
-      setSocialMessage('Return here and paste the public X link to verify this action.');
-      return;
-    }
+    if (transitionTimer.current) clearTimeout(transitionTimer.current);
+    transitionTimer.current = setTimeout(() => {
+      const opened = window.open(activeStep.url, '_blank');
+      if (opened) opened.opener = null;
+      else window.location.assign(activeStep.url);
 
-    transitionToNextStep('ACTION LOGGED // SHIFTING PROTOCOL...');
+      if (activeStep.verification) {
+        setIsGlitching(false);
+        setSocialMessage('Return here and paste the public X link to verify this action.');
+        return;
+      }
+
+      setCurrentStep((step) => Math.min(step + 1, socialSteps.length));
+      setIsGlitching(false);
+      setSocialMessage('Complete the action to unlock the next signal.');
+    }, 720);
   }
 
   function verifySocialLink(event: FormEvent<HTMLFormElement>) {
