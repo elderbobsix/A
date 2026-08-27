@@ -1,13 +1,27 @@
 'use client';
 
-import { FormEvent, useRef, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 
 type FormState = 'idle' | 'submitting' | 'success' | 'error';
+type ProofField = 'quotePostUrl' | 'commentUrl';
+type ProofLinks = Record<ProofField, string>;
 
-const X_PROFILE_URL = 'https://x.com/';
-const X_POST_URL = 'https://x.com/';
+type SocialStep = {
+  code: string;
+  label: string;
+  button: string;
+  url: string;
+  verification?: {
+    field: ProofField;
+    label: string;
+    placeholder: string;
+  };
+};
 
-const socialSteps = [
+const X_PROFILE_URL = process.env.NEXT_PUBLIC_X_PROFILE_URL ?? 'https://x.com/';
+const X_POST_URL = process.env.NEXT_PUBLIC_X_POST_URL ?? 'https://x.com/';
+
+const socialSteps: readonly SocialStep[] = [
   {
     code: 'FOLLOW_PROTOCOL',
     label: 'FOLLOW 404 ON X',
@@ -21,38 +35,53 @@ const socialSteps = [
     url: X_POST_URL,
   },
   {
-    code: 'REPOST_PROTOCOL',
-    label: 'REPOST THE 404 SIGNAL',
-    button: 'REPOST ON X',
+    code: 'QUOTE_PROTOCOL',
+    label: 'QUOTE POST THE 404 SIGNAL',
+    button: 'QUOTE POST ON X',
     url: X_POST_URL,
+    verification: {
+      field: 'quotePostUrl',
+      label: 'QUOTE POST LINK',
+      placeholder: 'https://x.com/you/status/...',
+    },
   },
   {
     code: 'COMMENT_PROTOCOL',
     label: 'COMMENT ON THE 404 POST',
     button: 'COMMENT ON X',
     url: X_POST_URL,
+    verification: {
+      field: 'commentUrl',
+      label: 'COMMENT LINK',
+      placeholder: 'https://x.com/you/status/...',
+    },
   },
-] as const;
+];
 
 const TOTAL_STEPS = socialSteps.length + 1;
+const X_STATUS_LINK = /^https:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/[A-Za-z0-9_]{1,15}\/status\/\d+\/?(?:[?#].*)?$/i;
 
 export function WaitlistForm() {
   const [currentStep, setCurrentStep] = useState(0);
   const [isGlitching, setIsGlitching] = useState(false);
   const [socialMessage, setSocialMessage] = useState('Complete the action to unlock the next signal.');
+  const [proofLinks, setProofLinks] = useState<ProofLinks>({ quotePostUrl: '', commentUrl: '' });
   const [wallet, setWallet] = useState('');
+  const [xHandle, setXHandle] = useState('');
   const [state, setState] = useState<FormState>('idle');
-  const [walletMessage, setWalletMessage] = useState('Final protocol: archive your public wallet address.');
+  const [walletMessage, setWalletMessage] = useState('Final protocol: confirm your wallet and X identity.');
   const transitionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isWalletStep = currentStep === socialSteps.length;
 
-  function advanceSocialStep() {
+  useEffect(() => () => {
+    if (transitionTimer.current) clearTimeout(transitionTimer.current);
+  }, []);
+
+  function transitionToNextStep(message: string) {
     if (isGlitching || isWalletStep) return;
 
-    const activeStep = socialSteps[currentStep];
-    window.open(activeStep.url, '_blank', 'noopener,noreferrer');
     setIsGlitching(true);
-    setSocialMessage('ACTION LOGGED // SHIFTING PROTOCOL...');
+    setSocialMessage(message);
 
     if (transitionTimer.current) clearTimeout(transitionTimer.current);
     transitionTimer.current = setTimeout(() => {
@@ -62,26 +91,61 @@ export function WaitlistForm() {
     }, 460);
   }
 
+  function openSocialAction() {
+    if (isGlitching || isWalletStep) return;
+
+    const activeStep = socialSteps[currentStep];
+    window.open(activeStep.url, '_blank', 'noopener,noreferrer');
+
+    if (activeStep.verification) {
+      setSocialMessage('Return here and paste the public X link to verify this action.');
+      return;
+    }
+
+    transitionToNextStep('ACTION LOGGED // SHIFTING PROTOCOL...');
+  }
+
+  function verifySocialLink(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const verification = socialSteps[currentStep]?.verification;
+    if (!verification || isGlitching) return;
+
+    const value = proofLinks[verification.field].trim();
+    if (!X_STATUS_LINK.test(value)) {
+      setSocialMessage('PASTE A VALID PUBLIC X STATUS LINK TO CONTINUE.');
+      return;
+    }
+
+    setProofLinks((links) => ({ ...links, [verification.field]: value }));
+    transitionToNextStep('LINK VERIFIED // SHIFTING PROTOCOL...');
+  }
+
+  function resetFinalState() {
+    if (state !== 'idle') {
+      setState('idle');
+      setWalletMessage('Final protocol: confirm your wallet and X identity.');
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setState('submitting');
-    setWalletMessage('Transmitting address...');
+    setWalletMessage('Confirming identity and verification links...');
 
     try {
       const response = await fetch('/api/waitlist', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ wallet }),
+        body: JSON.stringify({ wallet, xHandle, ...proofLinks }),
       });
       const result = (await response.json()) as { ok: boolean; message: string };
 
-      if (!response.ok || !result.ok) {
-        throw new Error(result.message);
-      }
+      if (!response.ok || !result.ok) throw new Error(result.message);
 
       setState('success');
       setWalletMessage(result.message);
       setWallet('');
+      setXHandle('');
     } catch (error) {
       setState('error');
       setWalletMessage(error instanceof Error ? error.message : 'Signal interrupted. Please try again.');
@@ -89,6 +153,7 @@ export function WaitlistForm() {
   }
 
   const activeSocialStep = isWalletStep ? null : socialSteps[currentStep];
+  const verification = activeSocialStep?.verification;
   const panelState = isWalletStep ? `form-${state}` : '';
 
   return (
@@ -98,7 +163,7 @@ export function WaitlistForm() {
     >
       <div className="protocol-meta">
         <span>STEP {String(currentStep + 1).padStart(2, '0')} / {String(TOTAL_STEPS).padStart(2, '0')}</span>
-        <span>{isWalletStep ? 'WALLET_PROTOCOL' : activeSocialStep?.code}</span>
+        <span>{isWalletStep ? 'WAITLIST_PROTOCOL' : activeSocialStep?.code}</span>
       </div>
 
       <div className="step-track" aria-hidden="true">
@@ -114,44 +179,103 @@ export function WaitlistForm() {
         {activeSocialStep ? (
           <>
             <h2 id="protocol-title">{activeSocialStep.label}</h2>
-            <button className="social-action" type="button" onClick={advanceSocialStep} disabled={isGlitching}>
+            <button className="social-action" type="button" onClick={openSocialAction} disabled={isGlitching}>
               <span aria-hidden="true">X</span>
               {activeSocialStep.button}
               <span aria-hidden="true">↗</span>
             </button>
+
+            {verification ? (
+              <form className="verification-form" onSubmit={verifySocialLink} noValidate>
+                <label htmlFor={verification.field}>{verification.label}</label>
+                <div className="verification-row">
+                  <span aria-hidden="true">&gt;</span>
+                  <input
+                    id={verification.field}
+                    name={verification.field}
+                    type="url"
+                    inputMode="url"
+                    placeholder={verification.placeholder}
+                    autoComplete="url"
+                    spellCheck={false}
+                    maxLength={300}
+                    value={proofLinks[verification.field]}
+                    onChange={(event) => {
+                      setProofLinks((links) => ({ ...links, [verification.field]: event.target.value }));
+                      setSocialMessage('Paste the public X link, then verify to continue.');
+                    }}
+                  />
+                  <button type="submit" disabled={isGlitching || proofLinks[verification.field].trim().length === 0}>
+                    VERIFY LINK
+                  </button>
+                </div>
+              </form>
+            ) : null}
+
             <p role="status" aria-live="polite">{socialMessage}</p>
           </>
         ) : (
-          <form onSubmit={submit} noValidate>
-            <h2 id="protocol-title">ENTER YOUR WALLET ADDRESS</h2>
-            <div className="input-row">
-              <span aria-hidden="true">&gt;</span>
-              <input
-                id="wallet"
-                name="wallet"
-                type="text"
-                inputMode="text"
-                placeholder="0x..."
-                autoComplete="off"
-                spellCheck={false}
-                maxLength={42}
-                pattern="^0x[a-fA-F0-9]{40}$"
-                aria-describedby="wallet-status"
-                aria-invalid={state === 'error'}
-                aria-label="EVM wallet address"
-                value={wallet}
-                onChange={(event) => {
-                  setWallet(event.target.value);
-                  if (state !== 'idle') {
-                    setState('idle');
-                    setWalletMessage('Final protocol: archive your public wallet address.');
-                  }
-                }}
-              />
-              <button type="submit" disabled={state === 'submitting' || wallet.length === 0}>
-                {state === 'submitting' ? 'TRANSMITTING...' : state === 'success' ? 'ACCESS GRANTED' : 'SUBMIT WALLET'}
-              </button>
+          <form className="final-form" onSubmit={submit} noValidate>
+            <h2 id="protocol-title">CONFIRM YOUR WAITLIST ENTRY</h2>
+            <div className="final-fields">
+              <label className="final-field" htmlFor="wallet">
+                <span>WALLET ADDRESS</span>
+                <span className="field-control">
+                  <span aria-hidden="true">&gt;</span>
+                  <input
+                    id="wallet"
+                    name="wallet"
+                    type="text"
+                    inputMode="text"
+                    placeholder="0x..."
+                    autoComplete="off"
+                    spellCheck={false}
+                    maxLength={42}
+                    pattern="^0x[a-fA-F0-9]{40}$"
+                    aria-describedby="wallet-status"
+                    aria-invalid={state === 'error'}
+                    value={wallet}
+                    onChange={(event) => {
+                      setWallet(event.target.value);
+                      resetFinalState();
+                    }}
+                  />
+                </span>
+              </label>
+
+              <label className="final-field" htmlFor="x-handle">
+                <span>X HANDLE</span>
+                <span className="field-control">
+                  <span aria-hidden="true">@</span>
+                  <input
+                    id="x-handle"
+                    name="xHandle"
+                    type="text"
+                    inputMode="text"
+                    placeholder="yourhandle"
+                    autoComplete="off"
+                    spellCheck={false}
+                    maxLength={16}
+                    pattern="^@?[A-Za-z0-9_]{1,15}$"
+                    aria-describedby="wallet-status"
+                    aria-invalid={state === 'error'}
+                    value={xHandle}
+                    onChange={(event) => {
+                      setXHandle(event.target.value);
+                      resetFinalState();
+                    }}
+                  />
+                </span>
+              </label>
             </div>
+
+            <button
+              className="confirm-action"
+              type="submit"
+              disabled={state === 'submitting' || wallet.length === 0 || xHandle.length === 0}
+            >
+              {state === 'submitting' ? 'CONFIRMING...' : state === 'success' ? 'CONFIRMED' : 'CONFIRM'}
+            </button>
             <p id="wallet-status" role="status" aria-live="polite">{walletMessage}</p>
           </form>
         )}

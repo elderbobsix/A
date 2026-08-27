@@ -1,11 +1,14 @@
 import type { Metadata, Viewport } from 'next';
 import { Geist_Mono } from 'next/font/google';
+import { SignalCursor } from './signal-cursor';
 import './globals.css';
 
 const mono = Geist_Mono({ variable: '--font-mono', subsets: ['latin'] });
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
+  ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000');
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://the-lost-404.ekinovandri46.chatgpt.site'),
+  metadataBase: new URL(siteUrl),
   title: {
     default: '404 — Not Found Token',
     template: '%s — 404',
@@ -40,7 +43,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className={mono.variable}>{children}</body>
+      <body className={mono.variable}>
+        {children}
+        <SignalCursor />
+      </body>
     </html>
   );
 }

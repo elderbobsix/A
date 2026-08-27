@@ -1,13 +1,30 @@
-import { env } from 'cloudflare:workers';
-import { drizzle } from 'drizzle-orm/d1';
-import * as schema from './schema';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+
+let client: SupabaseClient | undefined;
 
 export function getDb() {
-  if (!env.DB) {
+  const url = process.env.SUPABASE_URL;
+  const secretKey = process.env.SUPABASE_SECRET_KEY;
+
+  if (!url || !secretKey) {
     throw new Error(
-      'Cloudflare D1 binding `DB` is unavailable. Set the `d1` field in .openai/hosting.json to `DB` or let your control plane inject the real binding values before using the database.',
+      'Supabase is not configured. Set SUPABASE_URL and the server-only SUPABASE_SECRET_KEY.',
     );
   }
 
-  return drizzle(env.DB, { schema });
+  client ??= createClient(url, secretKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+    global: {
+      fetch: (input, init) => fetch(input, {
+        ...init,
+        signal: AbortSignal.timeout(8_000),
+      }),
+    },
+  });
+
+  return client;
 }
