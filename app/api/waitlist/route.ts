@@ -96,7 +96,7 @@ export async function POST(request: Request) {
 
     if (quotePost.handle !== xHandle || comment.handle !== xHandle) {
       return NextResponse.json(
-        { ok: false, message: 'Both X links must belong to the submitted X handle.' },
+        { ok: false, message: 'The Quote Post and comment links must belong to the same X username.' },
         { status: 400 },
       );
     }

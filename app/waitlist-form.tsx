@@ -59,7 +59,7 @@ const socialSteps: readonly SocialStep[] = [
 ];
 
 const TOTAL_STEPS = socialSteps.length + 1;
-const X_STATUS_LINK = /^https:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/[A-Za-z0-9_]{1,15}\/status\/\d+\/?(?:[?#].*)?$/i;
+const X_STATUS_LINK = /^https:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/([A-Za-z0-9_]{1,15})\/status\/\d+\/?(?:[?#].*)?$/i;
 
 export function WaitlistForm() {
   const [currentStep, setCurrentStep] = useState(0);
@@ -122,12 +122,20 @@ export function WaitlistForm() {
     if (!verification || isGlitching) return;
 
     const value = proofLinks[verification.field].trim();
-    if (!X_STATUS_LINK.test(value)) {
+    const match = value.match(X_STATUS_LINK);
+    if (!match) {
       setSocialMessage('PASTE A VALID PUBLIC X STATUS LINK TO CONTINUE.');
       return;
     }
 
+    const detectedHandle = match[1].toLowerCase();
+    if (verification.field === 'commentUrl' && xHandle && detectedHandle !== xHandle) {
+      setSocialMessage(`USERNAME MISMATCH // EXPECTED @${xHandle}.`);
+      return;
+    }
+
     setProofLinks((links) => ({ ...links, [verification.field]: value }));
+    if (verification.field === 'quotePostUrl') setXHandle(detectedHandle);
     transitionToNextStep('LINK VERIFIED // SHIFTING PROTOCOL...');
   }
 
@@ -255,7 +263,7 @@ export function WaitlistForm() {
               </label>
 
               <label className="final-field" htmlFor="x-handle">
-                <span>X HANDLE</span>
+                <span>X HANDLE // AUTO-DETECTED</span>
                 <span className="field-control">
                   <span aria-hidden="true">@</span>
                   <input
@@ -263,18 +271,16 @@ export function WaitlistForm() {
                     name="xHandle"
                     type="text"
                     inputMode="text"
-                    placeholder="yourhandle"
+                    placeholder="detected from X links"
                     autoComplete="off"
                     spellCheck={false}
-                    maxLength={16}
-                    pattern="^@?[A-Za-z0-9_]{1,15}$"
+                    maxLength={15}
+                    pattern="^[A-Za-z0-9_]{1,15}$"
                     aria-describedby="wallet-status"
                     aria-invalid={state === 'error'}
+                    aria-readonly="true"
+                    readOnly
                     value={xHandle}
-                    onChange={(event) => {
-                      setXHandle(event.target.value);
-                      resetFinalState();
-                    }}
                   />
                 </span>
               </label>
