@@ -24,15 +24,15 @@ const metadataBase = parseSiteUrl(process.env.NEXT_PUBLIC_SITE_URL)
 export const metadata: Metadata = {
   metadataBase,
   title: {
-    default: '404 — Not Found Token',
-    template: '%s — 404',
+    default: '404 | Not Found Token',
+    template: '%s | 404',
   },
   description: 'Join the waitlist for 404, a collection of 2,222 corrupted digital artifacts.',
   applicationName: '404',
   openGraph: {
     type: 'website',
-    siteName: '404 — Not Found Token',
-    title: '404 — Not Found Token',
+    siteName: '404 | Not Found Token',
+    title: '404 | Not Found Token',
     description: 'Join the waitlist for 2,222 corrupted digital artifacts on Robinhood.',
     images: [{
       url: '/og.png',
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: '404 — Not Found Token',
+    title: '404 | Not Found Token',
     description: 'Join the waitlist for 2,222 corrupted digital artifacts on Robinhood.',
     images: ['/og.png'],
   },
