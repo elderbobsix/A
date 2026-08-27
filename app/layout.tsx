@@ -7,27 +7,27 @@ const mono = Geist_Mono({ variable: '--font-mono', subsets: ['latin'] });
 export const metadata: Metadata = {
   metadataBase: new URL('https://the-lost-404.ekinovandri46.chatgpt.site'),
   title: {
-    default: '404 — The Lost Collection',
+    default: '404 — Not Found Token',
     template: '%s — 404',
   },
   description: 'Join the waitlist for 404, a collection of 2,222 corrupted digital artifacts.',
   applicationName: '404',
   openGraph: {
     type: 'website',
-    siteName: '404 — The Lost Collection',
-    title: '404 — The Lost Collection',
-    description: 'Join the waitlist for 2,222 corrupted digital artifacts on Robinhood Chain.',
+    siteName: '404 — Not Found Token',
+    title: '404 — Not Found Token',
+    description: 'Join the waitlist for 2,222 corrupted digital artifacts on Robinhood.',
     images: [{
       url: '/og.png',
-      width: 1731,
-      height: 909,
-      alt: '404 — The Lost Collection',
+      width: 1734,
+      height: 907,
+      alt: '404 — Not Found Token',
     }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: '404 — The Lost Collection',
-    description: 'Join the waitlist for 2,222 corrupted digital artifacts on Robinhood Chain.',
+    title: '404 — Not Found Token',
+    description: 'Join the waitlist for 2,222 corrupted digital artifacts on Robinhood.',
     images: ['/og.png'],
   },
 };

@@ -9,10 +9,10 @@ export default function Home() {
       <header className="topbar">
         <a className="brand" href="#top" aria-label="404 home">
           <span className="brand-mark">404</span>
-          <span>THE LOST COLLECTION</span>
+          <span className="brand-label">NOT FOUND TOKEN</span>
         </a>
         <div className="system-status">
-          <span className="status-dot" /> NETWORK: ROBINHOOD CHAIN
+          <span className="status-dot" /> NETWORK: ROBINHOOD
         </div>
       </header>
 
@@ -25,7 +25,7 @@ export default function Home() {
             MEANT TO FIND.
           </h1>
           <p className="lede">
-            2,222 corrupted signals, recovered on Robinhood Chain.
+            2,222 corrupted signals, recovered on Robinhood.
             The archive remains hidden until reveal.
           </p>
 
@@ -49,7 +49,7 @@ export default function Home() {
 
       <footer>
         <span>© 404 / NO RIGHTS FOUND</span>
-        <span>ROBINHOOD CHAIN · SUPPLY 2,222 · STATUS UNREVEALED</span>
+        <span>ROBINHOOD · SUPPLY 2,222 · STATUS UNREVEALED</span>
       </footer>
     </main>
   );
